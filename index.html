@@ -204,6 +204,9 @@ html.a11y-cvd .dex button::after{font-size:10px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* all:unset のボタン（カレンダーのます目など）でも枠が消えないよう、いちばん最後に強く書く（2026-11-04 CodeRabbit） */
 :is(.icon,button,a):focus-visible{outline:2px solid var(--shu)!important;outline-offset:2px}
+/* 2026-12-22 最後の行に字が1つだけ残らない（孤立行）。ボタン・見出しは行をそろえ、文はなるべく避ける */
+button,summary,h1,h2,h3,a.main,a.sub{text-wrap:balance}
+p,li,small,span,div{text-wrap:pretty}
 </style>
 <!-- a11y:begin 見やすさの設定 v12（shared-workflows template/a11y/a11y.html の写し。ここでは直さず、ひな形を直して全部のゲームへ写す。drift-check と qa/a11y.mjs が同じ中身か見る） -->
 <style id="a11y-css">
