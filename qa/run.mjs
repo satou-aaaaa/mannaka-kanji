@@ -230,6 +230,28 @@ try {
   check("漢字帳の字を押すと盤と4つの熟語", (await page.locator(".sheet .words div").count()) === 4);
   await page.close();
 
+
+  // 2026-12-22 文・ボタンの最後の行に字が1つだけ残る（孤立行。「（ヒントな／し）」など）：ホーム・今日・上級・練習・とことん・図鑑・実績の画面を幅390・320で見て、1つも無いこと（閉じかっこ・？だけの行は数えない）
+  { const bad = [];
+    for (const w of [390, 320]) {
+      const q = await newPage(); await q.setViewportSize({ width: w, height: 844 });
+      await q.evaluate(() => { for (const id of ["howto-ok", "core-coach-skip"]) { const b = document.getElementById(id); if (b) b.click(); } });
+      const orphans = () => q.evaluate(() => { const out = [], P = "）」』？！。、…)?!";
+        for (const el of document.querySelectorAll("button,p,h1,h2,h3,li,div,span,small,summary")) {
+          if (el.closest(".a11y-dlg,#core-coach") || el.children.length > 2 || el.childNodes.length !== 1 || el.firstChild.nodeType !== 3 || !el.firstChild.data.trim()) continue;
+          const t = el.firstChild, r = document.createRange(); const tops = []; let last = null;
+          for (let i = 0; i < t.length; i++) { r.setStart(t, i); r.setEnd(t, i + 1); const c = r.getClientRects()[0]; if (!c || !c.width) continue; const top = Math.round(c.top); if (top !== last) { tops.push(0); last = top; } if (t.data[i].trim() && !P.includes(t.data[i])) tops[tops.length - 1]++; }
+          if (tops.length > 1 && tops[tops.length - 1] < 2 && el.getBoundingClientRect().width > 0) out.push(t.data.trim().slice(0, 30)); }
+        return out; });
+      await q.goto(url); await q.waitForTimeout(300);
+      const homes = (await q.locator("button.main").count());
+      if (homes < 3) bad.push(`${w}px ホームの大きいボタンが ${homes} 個（画面が開けていない）`);
+      for (const sel of [null, "#go-d", "#go-h", "#go-e", "#go-p", "#go-dex", "#go-cal", "#go-ach"]) {
+        if (sel) { if (!(await q.locator(sel).count())) continue; await q.locator(sel).first().click({ timeout: 3000 }).catch(() => {}); await q.waitForTimeout(250); }
+        for (const o of await orphans()) bad.push(`${w}px ${sel || "ホーム"}：${o}`);
+        await q.goto(url); await q.waitForTimeout(150); }
+      await q.close(); }
+    check("最後の行に字が1つだけ残らない（幅390・320のホーム・今日・上級・練習・とことん・図鑑・実績）", bad.length === 0, bad.slice(0, 6).join(" / ")); }
   // 4. スマホ幅：はみ出さない・押せる所は44px以上
   for (const w of [320, 390]) {
     const p3 = await newPage(w, 700); await firstClose(p3).then(() => p3.evaluate(() => openHow())); const fb2 = await p3.evaluate(() => { const a = document.querySelector("#howto #fb2"); return a ? a.getBoundingClientRect().height : 0; }); check(`幅${w}px：遊び方の「感想を送る」も高さ44px以上`, fb2 >= 44, `${fb2}px`); await firstClose(p3);
